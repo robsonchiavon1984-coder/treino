@@ -10,6 +10,10 @@ App de treino de academia que roda no navegador, no computador e no celular. Nã
 - **Modo treino.** Um exercício em foco, sugestão da carga do dia, cronômetro de descanso, recordes detectados na hora e resumo com imagem para compartilhar.
 - **Nível, 30 conquistas e um desafio novo por semana.**
 - **Coach com IA.** Conversa com contexto do seu histórico, treino do dia sob medida, avaliação por fotos do corpo e revisão do plano pela sua frequência real.
+- **Seu corpo em 3D.** Um corpo humano de verdade, moldado pelas suas medidas (pescoço, ombros, peito, braço, antebraço, cintura, abdômen, quadril, coxa e panturrilha). O app procura o biotipo e os contornos que reproduzem cada circunferência, medindo a malha como uma fita métrica faria. Cada registro novo remodela o corpo; a linha do tempo mostra o antes e o depois, com o que aumentou e o que diminuiu. O que você ainda não mediu é estimado por altura, peso e sexo, e a tela diz o que é medida e o que é estimativa. O corpo tem pele, olhos e cabelo de verdade, luz de estúdio e relevo muscular; você escolhe o tom de pele, se o modelo tem cabelo ou cabeça raspada, e pode aproximar com a lupa. As circunferências seguem a fita; a divisão entre músculo e gordura é estimada pelo peso e pelo percentual de gordura (informado ou calculado pela fórmula da Marinha dos EUA). O rosto é genérico e o modelo é um manequim anatômico neutro.
+- **Registro com fotos.** Frente, lado e costas junto das medidas. O coach pode estimar as circunferências pelas fotos; você confere antes de salvar, e a fita sempre vale mais que a foto.
+- **Painel do atleta.** Prontidão (músculos, sono e carga recente), fadiga por músculo em 3D, volume semanal por modalidade, planejado × realizado, constância do ano, histórico de séries, zonas de intensidade, ritmo e calendário do mês. Dá para ajustar por texto: "últimas 4 semanas", "focar na corrida".
+- **Corrida, bike, natação e sono.** Registro manual de cardio e de horas dormidas, no mesmo lugar que a musculação. Não há integração com relógio: os números saem do que você anota.
 - **Evolução.** Recordes e 1RM estimado por exercício, séries semanais por grupo muscular, calendário de treinos, medidas e fotos com antes e depois.
 - **Ferramentas.** Treino expresso, cronômetro de intervalos, calculadora de anilhas e de 1RM.
 - **Backup** em um arquivo, para levar os dados de um aparelho para outro.
@@ -42,12 +46,12 @@ O coach funciona de três formas:
 
 ## Seus dados
 
-Planos, histórico, medidas e conquistas ficam no armazenamento do navegador. As fotos do corpo ficam no IndexedDB do aparelho e só saem dele quando você pede uma avaliação ao coach. Use **Ajustes → Exportar backup** de vez em quando: limpar os dados do navegador apaga tudo.
+Planos, histórico, medidas, atividades, sono e conquistas ficam no armazenamento do navegador. As fotos do corpo ficam no IndexedDB do aparelho e só saem dele quando você pede uma avaliação ao coach. Use **Ajustes → Exportar backup** de vez em quando: limpar os dados do navegador apaga tudo.
 
 ## Estrutura
 
 ```
-index.html              o app inteiro: estilos, código, fontes e fotos embutidos
+index.html              o app inteiro: estilos, código, fontes, fotos e a malha do corpo embutidos
 manifest.webmanifest    instalação na tela de início
 sw.js                   cache para funcionar sem internet
 icons/                  ícones do app
@@ -56,5 +60,7 @@ icons/                  ícones do app
 ## Créditos
 
 Fotos de execução: [Free Exercise DB](https://github.com/yuhonas/free-exercise-db), em domínio público (Unlicense). Fontes: Big Shoulders e Figtree (SIL Open Font License).
+
+Corpo em 3D: malha humana e alvos de forma do [MakeHuman / MPFB](https://github.com/makehumancommunity/mpfb2); texturas de pele, olhos, cílios, sobrancelhas e cabelo dos recursos de sistema do [MakeHuman](http://www.makehumancommunity.org/) (cópia obtida em [makehuman-js/makehuman-data](https://github.com/makehuman-js/makehuman-data)). Os recursos do MakeHuman são distribuídos em domínio público (CC0 1.0), conforme a [licença do projeto](https://static.makehumancommunity.org/about/license.html). Os alvos que ajustam cintura, abdômen, quadril, braços e pernas foram gerados para este app. Descompressão: [tiny-inflate](https://github.com/foliojs/tiny-inflate), de Devon Govett (licença MIT, texto incluído no código).
 
 Este app não substitui o acompanhamento de um profissional de educação física ou de um médico.
