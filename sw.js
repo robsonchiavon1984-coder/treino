@@ -1,7 +1,7 @@
 /* Forja — service worker: rede primeiro, cache como reserva (funciona offline) */
-const VERSAO = 'forja-3.1.202612261830';
+const VERSAO = 'forja-3.2.202612271400';
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSAO).then(c => Promise.all(['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'].map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSAO).then(c => Promise.all(['./', 'relogio/', 'relogio/leitor.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'].map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
