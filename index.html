@@ -745,14 +745,6 @@ i.q{display:inline-block;width:11px;height:11px;border-radius:3px}
 .zonas .tr i{display:block;height:100%;border-radius:99px}
 .zonas .ln span:nth-child(3),.zonas .ln span:nth-child(4){text-align:right;font-variant-numeric:tabular-nums}
 @media (max-width:380px){.pa-anel{width:96px;height:96px}.pa-n b{font-size:38px}.painel-dist>div:first-child{width:92px}}
-/* relógio */
-.rl-card .btn{flex:none}
-.rl-passos{margin:2px 0 4px;padding-left:20px;font-size:14px;line-height:1.45;color:var(--ink-2)}
-.rl-passos li{margin:4px 0}
-.rl-cam{position:relative;aspect-ratio:1;border-radius:20px;overflow:hidden;background:#000}
-.rl-cam video{width:100%;height:100%;object-fit:cover;display:block}
-.rl-cam i{position:absolute;inset:13%;border:2px solid rgba(255,255,255,.75);border-radius:22px;pointer-events:none}
-.rl-st{position:absolute;left:10px;right:10px;bottom:10px;padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.66);color:#fff;font-size:13px;font-weight:600;text-align:center}
 
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
@@ -797,7 +789,7 @@ setTimeout(function(){var b=document.getElementById('boot');if(!b||b.classList.c
 <nav class="tabbar" id="tabbar" aria-label="Seções do app"></nav>
 <div id="toast" aria-live="polite"></div>
 <script>
-const VERSAO_APP = "3.2.202612271400";
+const VERSAO_APP = "3.2.202612271445";
 
 /* ============================================================
    BIBLIOTECA DE EXERCÍCIOS — 140 movimentos
@@ -1593,7 +1585,7 @@ const defaults = () => ({
   perfil: { nome: '', idade: '', sexo: '', altura: '', peso: '', objetivo: 'hipertrofia', nivel: 'intermediario', dias: 4, tempo: 60, equip: ['barra', 'halter', 'maquina', 'cabo', 'livre', 'banco'], restricoes: '', foco: '' },
   planos: [], planoAtivo: null, sessoes: [], medidas: [], fotos: [], custom: [], analises: [], chat: [], notas: {},
   favs: [], onb: false, viuV3: false, viuPainel: false,
-  atividades: [], sono: {}, painel: { sem: 12, foco: 'tudo', metrica: 'tempo' }, relogio: { envios: [] },
+  atividades: [], sono: {}, painel: { sem: 12, foco: 'tudo', metrica: 'tempo' },
   jogo: { conq: {}, desafio: null, desafiosOk: 0, iniciado: false },
   config: {
     tema: 'escuro', provedor: 'auto', modeloGemini: 'gemini-3.7-flash', modeloClaude: 'claude-sonnet-5', chave: '',
@@ -1624,7 +1616,7 @@ function load() {
 }
 function migrar() {
   const c = S.config;
-  if (!S.relogio || !Array.isArray(S.relogio.envios)) S.relogio = { envios: [] };
+  delete S.relogio;
   if (!Array.isArray(S.atividades)) S.atividades = [];
   if (!S.sono || typeof S.sono !== 'object' || Array.isArray(S.sono)) S.sono = {};
   if (!S.painel || typeof S.painel !== 'object') S.painel = { sem: 12, foco: 'tudo', metrica: 'tempo' };
@@ -3544,7 +3536,6 @@ VIEWS.hoje = function (root) {
     const sx = w.querySelector(':scope > .scroll-x'); if (sx) col.appendChild(sx);
     duo.appendChild(col); duo.appendChild(cf);
   } else w.appendChild(cf);
-  if (p && p.dias.length) w.appendChild(cardRelogio());
   w.appendChild(cardPainelHoje());
 
   /* recado do coach */
@@ -5560,7 +5551,7 @@ VIEWS.ajustes = function (root) {
 
   w.appendChild(rot('Ferramentas'));
   const fe = el('div', 'list');
-  [['phone', 'Apple Watch', 'Enviar o treino e receber de volta', () => go('relogio')], ['timer', 'Cronômetro de intervalos', 'Tabata, EMOM e circuitos', () => cronometro()], ['disco', 'Calculadora de anilhas', 'Quais anilhas pôr de cada lado', () => calcAnilhas()], ['calc', 'Calculadora de 1RM', 'Estimativa de carga máxima e percentuais', () => calc1RM()]].forEach(([ic, t, s, f]) => {
+  [['timer', 'Cronômetro de intervalos', 'Tabata, EMOM e circuitos', () => cronometro()], ['disco', 'Calculadora de anilhas', 'Quais anilhas pôr de cada lado', () => calcAnilhas()], ['calc', 'Calculadora de 1RM', 'Estimativa de carga máxima e percentuais', () => calc1RM()]].forEach(([ic, t, s, f]) => {
     const b = el('button', 'li', svgIcon(ic) + '<div class="grow"><div class="t">' + t + '</div><div class="s">' + s + '</div></div>' + svgIcon('chevron', 'chev')); b.onclick = f; fe.appendChild(b);
   });
   w.appendChild(fe);
@@ -7878,180 +7869,6 @@ function novidadesPainel() {
 }
 
 
-/* ==== relogio.js ==== */
-/* ============================================================
-   APPLE WATCH — ida e volta do treino, sem servidor
-   Ida: o plano vai compactado depois do # do endereço de relogio/,
-   que abre em Mensagens no relógio (o que vem depois do # não é
-   enviado a site nenhum). Volta: o relógio mostra um código QR e o
-   iPhone lê com a câmera.
-   ============================================================ */
-function codEx(id) { let h = 2166136261; for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 46656).toString(36).padStart(3, '0'); }
-const semSep = s => String(s || '').replace(/[|;:,&\n~/*@^!]+/g, ' ').replace(/\s+/g, ' ').trim();
-/* plano → texto compacto (o relógio desfaz em lerPlano) + retrato do que foi enviado, para entender a volta */
-function pacoteRelogio(p) {
-  const dias = p.dias.filter(d => d.exercicios.length).slice(0, 10), prox = proximoDia(p), linhas = [], retrato = [];
-  dias.forEach(d => {
-    const itens = d.exercicios.map(itemSessao);
-    linhas.push(semSep(d.nome.replace(/^Treino ([A-G]) · /, '$1 · ')).slice(0, 40) + '|' + itens.map(it => {
-      const e = getEx(it.exId), oficial = e && EXMAP[e.id], cod = oficial ? codEx(e.id) : '~' + (semSep(e ? e.nome : 'Exercício').slice(0, 40) || 'Exercício');
-      const g = []; let ult = '', alvoA = null, descA = null, passoA = 2.5;
-      it.sets.forEach(s => {
-        const alvo = semSep(s.alvoReps).slice(0, 12), r = num(s.reps), base = num((alvo.match(/[\d.]+/) || [0])[0]), c = num(s.carga), ps = passoCarga(it.exId, c || 20);
-        const ds = Math.round(num(s.desc)), igual = [alvo, r, c, ds, ps, s.t].join('|');
-        if (igual === ult) { g[g.length - 1][0]++; return; } ult = igual;
-        g.push([1, (alvo === alvoA ? '=' : alvo) + (r && r !== base ? '/' + r : '') + (c ? '*' + c : '') + (ds !== descA ? '@' + ds : '') + (ps !== passoA ? '^' + ps : '') + (s.t !== 'n' ? '!' + s.t : '')]);
-        alvoA = alvo; descA = ds; passoA = ps;
-      });
-      return cod + (it.superset ? '&' : '') + ':' + g.map(x => x[0] + 'x' + x[1]).join(',');
-    }).join(';'));
-    retrato.push({ planoId: p.id, diaId: d.id, nome: d.nome, itens: itens.map(it => ({ exId: it.exId, uid: it.uid, t: it.sets.map(s => s.t).join('') })) });
-  });
-  const corpo = linhas.join('\n'), k = codEx(corpo).toUpperCase();
-  return { k: k, texto: '1|' + k + '|' + Math.max(0, dias.findIndex(d => prox && d.id === prox.id)) + '\n' + corpo, retrato: retrato };
-}
-const enderecoRelogio = () => new URL('relogio/', location.href.split('#')[0]).href;
-function linkRelogio(p) {
-  const x = pacoteRelogio(p), b = btoa(unescape(encodeURIComponent(x.texto))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  S.relogio.envios = [{ k: x.k, data: hoje(), plano: p.nome, dias: x.retrato }].concat(S.relogio.envios.filter(e => e.k !== x.k)).slice(0, 6); save();
-  return enderecoRelogio() + '#p=' + b;
-}
-/* código do relógio → sessão. "F1:CHAVE:DIA:INICIO:DURACAO:0/10*40+10+8*42.5:..." */
-function lerCodigoRelogio(txt) {
-  const c = String(txt || '').trim().split(':'), n36 = v => parseInt(v, 36);
-  if (c[0] !== 'F1' || c.length < 6) return { erro: 'Esse código não é de um treino do Forja.' };
-  const env = S.relogio.envios.find(e => e.k === c[1]), dia = env && env.dias[n36(c[2])];
-  if (!dia) return { erro: 'Não encontrei neste aparelho o plano que gerou esse treino. Leia o código no mesmo iPhone que enviou o plano.' };
-  const inicio = n36(c[3]) * 60000, dur = n36(c[4]), itens = [], levar = [];
-  if (!isFinite(inicio) || !isFinite(dur) || inicio > Date.now() + 864e5) return { erro: 'O código veio incompleto. Tente de novo.' };
-  for (let i = 5; i < c.length; i++) {
-    const b = c[i].indexOf('/'), it = dia.itens[n36(c[i].slice(0, b))]; if (b < 1 || !it) return { erro: 'O código veio incompleto. Tente de novo.' };
-    let carga = 0; const series = [];
-    c[i].slice(b + 1).split('+').forEach((s, k) => {
-      if (s === '-') return; const m = s.match(/^([\d.]+)([SM]?)(?:\*([\d.]+))?$/); if (!m) return;
-      if (m[3] != null) carga = num(m[3]);
-      const x = { t: it.t[k] || 'n', reps: m[1] + (m[2] === 'S' ? 's' : m[2] === 'M' ? 'min' : ''), carga: carga ? String(carga) : '' };
-      series.push(x); levar.push([it.uid, k, x]);
-    });
-    if (series.length) itens.push({ exId: it.exId, series: series });
-  }
-  if (!itens.length) return { erro: 'Esse treino não tem séries marcadas.' };
-  return { levar: levar, sessao: { id: uid(), planoId: dia.planoId, diaId: dia.diaId, nome: dia.nome, data: dataLocal(new Date(inicio)), inicio: inicio, fim: inicio + dur * 1000, duracao: dur, nota: '', planej: dia.itens.reduce((a, x) => a + x.t.length, 0), itens: itens, origem: 'relogio' } };
-}
-function receberCodigoRelogio(txt) {
-  const r = lerCodigoRelogio(txt); if (r.erro) return r;
-  const s = r.sessao;
-  if (S.sessoes.some(x => x.origem === 'relogio' && x.inicio === s.inicio && x.diaId === s.diaId)) return { erro: 'Esse treino já está no seu histórico.' };
-  const antes = estat(), nivelAntes = antes.nivel, tempAntes = antes.temp;
-  if (S.config.atualizarCargas) {
-    const p = achaPlano(s.planoId), d = p && p.dias.find(x => x.id === s.diaId);
-    if (d) r.levar.forEach(([u, k, x]) => { const it = d.exercicios.find(e => e.uid === u); if (it && x.carga && it.sets[k] && it.sets[k].t === x.t) it.sets[k].carga = x.carga; });
-  }
-  S.sessoes.push(s); S.sessoes.sort((a, b) => String(a.data).localeCompare(String(b.data)) || (a.fim || 0) - (b.fim || 0));
-  invalidarEstat(); const novas = conferirConquistas(), des = conferirDesafio(); save();
-  RESUMO = { id: s.id, novas: novas, desafio: des, nivelAntes: nivelAntes, tempAntes: tempAntes, avulso: null, festa: true };
-  return { ok: true, id: s.id };
-}
-
-/* ---------- leitor de QR: carregado só quando usado ---------- */
-let _leitor = null;
-function leitorQR() {
-  if (window.jsQR) return Promise.resolve(window.jsQR);
-  return _leitor || (_leitor = new Promise((ok, erro) => { const s = document.createElement('script'); s.src = 'relogio/leitor.js'; s.onload = () => ok(window.jsQR); s.onerror = () => { _leitor = null; s.remove(); erro(new Error('leitor')); }; document.head.appendChild(s); }));
-}
-function qrDaImagem(ler, fonte, w, h, lados) {
-  const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
-  for (const lado of lados) {
-    const e = Math.min(1, lado / Math.max(w, h)); cv.width = Math.round(w * e); cv.height = Math.round(h * e);
-    cx.drawImage(fonte, 0, 0, cv.width, cv.height);
-    const r = ler(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, { inversionAttempts: 'dontInvert' });
-    if (r && r.data) return r.data;
-  }
-  return '';
-}
-function receberDoRelogio() {
-  const c = el('div', 'stack');
-  c.innerHTML = '<div class="rl-cam"><video playsinline muted></video><i></i><div class="rl-st">Abrindo a câmera…</div></div>' +
-    '<div class="small dim">No relógio, termine o treino e toque em Salvar. Chegue perto até o código encher o quadro.</div>' +
-    '<label class="btn btn-soft btn-block">' + svgIcon('camera') + 'Usar uma foto do relógio<input type="file" accept="image/*" capture="environment" hidden></label>';
-  const vd = $('video', c), st = $('.rl-st', c); let fluxo = null, vivo = true, t = 0;
-  const parar = () => { vivo = false; clearTimeout(t); if (fluxo) fluxo.getTracks().forEach(x => x.stop()); fluxo = null; };
-  const m = modal({ titulo: 'Receber do relógio', conteudo: c, rodape: false, aoFechar: parar });
-  const chegou = txt => {
-    const r = receberCodigoRelogio(txt);
-    if (r.erro) { st.textContent = r.erro; return false; }
-    parar(); vibrar(40); m.fechar(); profundidade = 0; history.replaceState(null, '', '#/hoje'); go('resumo/' + r.id); toast('Treino do relógio salvo'); return true;
-  };
-  $('input', c).onchange = async e => {
-    const f = e.target.files[0]; if (!f) return; st.textContent = 'Lendo a foto…';
-    try {
-      const ler = await leitorQR(), im = new Image(); im.src = URL.createObjectURL(f); await im.decode();
-      const d = qrDaImagem(ler, im, im.naturalWidth, im.naturalHeight, [1000, 1600, 700, 2400]); URL.revokeObjectURL(im.src);
-      if (!d) st.textContent = 'Não achei o código nessa foto. Tente mais de perto e sem reflexo.'; else chegou(d);
-    } catch (er) { st.textContent = 'Não consegui ler essa foto.'; }
-  };
-  (async () => {
-    let ler; try { ler = await leitorQR(); } catch (e) { st.textContent = 'O leitor não carregou. Abra uma vez com internet.'; return; }
-    try {
-      fluxo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
-      if (!vivo) { parar(); return; }
-      vd.srcObject = fluxo; await vd.play(); st.textContent = 'Aponte para o código no relógio';
-    } catch (e) { st.textContent = 'Sem acesso à câmera. Use uma foto.'; return; }
-    let ultimo = '';
-    const olha = () => {
-      if (!vivo) return;
-      const w = vd.videoWidth, h = vd.videoHeight;
-      if (w) {                                        // só o miolo do quadro, que é o que aparece na tela
-        const l = Math.min(w, h), cv = olha.cv || (olha.cv = document.createElement('canvas')), n = Math.min(l, 800); cv.width = cv.height = n;
-        const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(vd, (w - l) / 2, (h - l) / 2, l, l, 0, 0, n, n);
-        const r = ler(cx.getImageData(0, 0, n, n).data, n, n, { inversionAttempts: 'dontInvert' });
-        if (r && r.data && r.data !== ultimo) { ultimo = r.data; if (chegou(r.data)) return; }
-      }
-      t = setTimeout(olha, 160);
-    };
-    olha();
-  })();
-}
-
-/* ---------- tela ---------- */
-async function enviarAoRelogio(p) {
-  const url = linkRelogio(p);
-  if (navigator.share) { try { await navigator.share({ url: url }); toast('Agora abra Mensagens no relógio e toque no link', 4200); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  copiarLinkRelogio(p);
-}
-async function copiarLinkRelogio(p) {
-  const url = linkRelogio(p);
-  try { await navigator.clipboard.writeText(url); toast('Link copiado'); }
-  catch (e) { modal({ titulo: 'Link do relógio', conteudo: '<textarea readonly style="min-height:160px" aria-label="Link do relógio">' + esc(url) + '</textarea>', botoes: [{ txt: 'Fechar', cls: 'btn-primary' }] }); }
-}
-VIEWS.relogio = function (root) {
-  topbar('Relógio', { voltar: 'hoje', sub: 'Treine pelo Apple Watch' });
-  const p = planoAtual(), w = el('div', 'stack'), n = p ? p.dias.filter(d => d.exercicios.length).length : 0;
-  const passos = l => '<ol class="rl-passos">' + l.map(x => '<li>' + x + '</li>').join('') + '</ol>';
-  const a = el('div', 'card pad stack-sm');
-  a.innerHTML = '<div class="label">Antes de treinar</div><h3>Enviar para o relógio</h3>' + (n ? '<div class="small muted">' + esc(p.nome) + ' · ' + plural(n, 'treino') + ', com as suas cargas</div>' +
-    passos(['Toque em Enviar, escolha Mensagens e mande para você mesmo.', 'No relógio, abra Mensagens e toque no link.', 'Marque as séries. O descanso conta sozinho.']) +
-    '<button class="btn btn-primary btn-block" data-e>' + svgIcon('timer') + 'Enviar</button><button class="btn btn-ghost btn-block" data-c>' + svgIcon('copy') + 'Copiar o link</button><div class="tiny dim">O link vale até você mudar o plano. Não precisa reenviar a cada treino.</div>'
-    : '<div class="small muted">Monte um plano primeiro: é ele que vai para o relógio.</div>');
-  if (n) { $('[data-e]', a).onclick = () => enviarAoRelogio(p); $('[data-c]', a).onclick = () => copiarLinkRelogio(p); }
-  w.appendChild(a);
-  const b = el('div', 'card pad stack-sm');
-  b.innerHTML = '<div class="label">Depois de treinar</div><h3>Receber do relógio</h3><div class="small muted">No fim do treino o relógio mostra um código. O iPhone lê com a câmera e o treino entra no histórico, com recordes e XP.</div><button class="btn btn-soft btn-block">' + svgIcon('camera') + 'Receber</button>';
-  $('button', b).onclick = receberDoRelogio; w.appendChild(b);
-  const c = el('div', 'card pad stack-sm');
-  c.innerHTML = '<div class="label">Opcional</div><h3>Abrir pelo mostrador</h3>' + passos(['Copie o link acima.', 'No app Atalhos do iPhone, crie um atalho com a ação Mostrar Página Web e cole o link.', 'Nos detalhes do atalho, ligue Mostrar no Apple Watch e ponha o atalho no mostrador.']) + '<div class="tiny dim">Se mudar o plano, troque o link do atalho.</div>';
-  w.appendChild(c);
-  w.appendChild(el('p', 'tiny dim', 'O relógio não deixa uma página vibrar nem ler os batimentos: no fim do descanso, a tela inteira acende. A página precisa de internet para abrir; depois de aberta, segue sem.')).style.margin = '4px';
-  root.appendChild(w);
-};
-function cardRelogio() {
-  const c = el('div', 'card pad row rl-card');
-  c.innerHTML = '<div class="letter">' + svgIcon('timer') + '</div><div class="grow"><div style="font-weight:680">Relógio</div><div class="small dim">Leve o treino no Apple Watch</div></div><button class="btn btn-sm" data-r>Receber</button><button class="btn btn-sm btn-soft" data-e>Enviar</button>';
-  $('[data-e]', c).onclick = () => go('relogio'); $('[data-r]', c).onclick = receberDoRelogio;
-  return c;
-}
-
-
 /* ==== app.js ==== */
 /* ============================================================
    NAVEGAÇÃO, ESTRUTURA E INICIALIZAÇÃO
@@ -8063,7 +7880,7 @@ const TABS = [
   { id: 'ia', nome: 'Coach', ic: 'ia' },
   { id: 'prog', nome: 'Evolução', ic: 'trofeu' }
 ];
-const ABA_DE = { plano: 'treinos', dia: 'treinos', resultado: 'ia', sessao: 'hoje', resumo: 'hoje', relogio: 'hoje', ajustes: '' };
+const ABA_DE = { plano: 'treinos', dia: 'treinos', resultado: 'ia', sessao: 'hoje', resumo: 'hoje', ajustes: '' };
 
 let rotaAnterior = '';
 let profundidade = 0;
